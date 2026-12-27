@@ -1,0 +1,567 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VideoWorld - Watch, Share & Create</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f5f5f5;--card:white;--text:#222;--soft:#eee;--red:#e62117}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+body.dark{--bg:#151515;--card:#242424;--text:#eee;--soft:#383838}
+button,input{font:inherit}
+button{cursor:pointer;border:0;border-radius:7px;padding:10px 14px}
+.topbar{
+ position:sticky;top:0;z-index:10;background:var(--card);
+ height:65px;display:flex;align-items:center;gap:18px;
+ padding:0 4%;box-shadow:0 1px 5px #0002
+}
+.logo{font-size:23px;font-weight:bold;color:var(--red);white-space:nowrap}
+.search{flex:1;display:flex;max-width:550px;margin:auto}
+.search input{width:100%;padding:12px;border:1px solid #aaa;border-radius:25px 0 0 25px;background:var(--bg);color:var(--text);outline:none}
+.search button{border-radius:0 25px 25px 0;background:var(--soft)}
+.account{display:flex;align-items:center;gap:8px}
+.primary{background:var(--red);color:white}
+.secondary{background:var(--soft);color:var(--text)}
+.layout{display:flex;max-width:1500px;margin:auto}
+.sidebar{width:220px;padding:20px 12px;flex-shrink:0}
+.sidebar button{display:block;width:100%;text-align:left;background:none;color:var(--text);padding:14px}
+.sidebar button:hover{background:var(--soft)}
+main{flex:1;padding:25px;min-width:0}
+.section-title{font-size:22px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px}
+.video-card{background:var(--card);border-radius:12px;overflow:hidden;cursor:pointer}
+.thumbnail{height:145px;background:#252c3a;position:relative;overflow:hidden}
+.thumbnail img{width:100%;height:100%;object-fit:cover}
+.duration{position:absolute;bottom:7px;right:7px;background:#000c;color:white;padding:4px;border-radius:4px;font-size:12px}
+.video-info{padding:12px}
+.video-info h3{font-size:15px;margin-bottom:8px}
+.muted{font-size:12px;color:#888}
+.avatar{width:38px;height:38px;border-radius:50%;background:#df3345;color:white;display:inline-flex;align-items:center;justify-content:center;font-weight:bold;flex-shrink:0}
+.video-row{display:flex;gap:10px}
+.profile-row{display:flex;align-items:center;gap:10px}
+.panel{background:var(--card);padding:20px;border-radius:12px;margin-bottom:20px}
+input,textarea{background:var(--bg);color:var(--text)}
+.upload-box{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.upload-box input,.panel input,.panel textarea{padding:12px;border:1px solid #aaa;border-radius:7px;width:100%;margin:8px 0}
+.hidden{display:none!important}
+.player{width:100%;max-height:65vh;background:#000;border-radius:12px}
+.watch-actions{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.comment{background:var(--soft);padding:12px;border-radius:10px;margin:10px 0}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.tabs button{background:var(--soft);color:var(--text)}
+.live-dot{color:#e22;font-weight:bold}
+footer{text-align:center;color:#888;padding:30px}
+#notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:white;padding:13px 20px;border-radius:10px;display:none;z-index:30}
+@media(max-width:700px){
+ .topbar{padding:0 10px;gap:8px;height:60px}
+ .logo{font-size:17px}
+ .sidebar{width:60px;padding:8px 3px}
+ .sidebar button{font-size:0;text-align:center;padding:13px 3px}
+ .sidebar button:first-letter{font-size:19px}
+ main{padding:12px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .thumbnail{height:110px}
+ .video-info{padding:8px}
+ .video-info h3{font-size:13px}
+ .account button{padding:8px;font-size:11px}
+ .search input{min-width:0}
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+ <div class="logo">▶ VideoWorld</div>
+
+ <div class="search">
+  <input id="searchInput" placeholder="Search videos..." oninput="renderVideos()">
+  <button onclick="renderVideos()">🔍</button>
+ </div>
+
+ <div class="account">
+  <button class="secondary" onclick="toggleTheme()">🌙</button>
+  <button class="primary" id="accountButton" onclick="accountAction()">Sign in</button>
+ </div>
+</header>
+
+<div class="layout">
+
+<aside class="sidebar">
+ <button onclick="showPage('home')">🏠 Home</button>
+ <button onclick="showPage('shorts')">⚡ Shorts</button>
+ <button onclick="showPage('live')">🔴 Live</button>
+ <button onclick="showPage('upload')">⬆️ Upload</button>
+ <button onclick="showPage('subscriptions')">📺 Subscriptions</button>
+ <button onclick="showPage('profile')">👤 My Channel</button>
+</aside>
+
+<main>
+
+<!-- HOME -->
+<section id="homePage">
+ <h2 class="section-title">Explore videos 🎬</h2>
+ <div class="tabs">
+  <button onclick="filterCategory('All')">All</button>
+  <button onclick="filterCategory('Gaming')">Gaming</button>
+  <button onclick="filterCategory('Music')">Music</button>
+  <button onclick="filterCategory('Education')">Education</button>
+  <button onclick="filterCategory('Technology')">Technology</button>
+ </div>
+ <div class="grid" id="videoGrid"></div>
+</section>
+
+<!-- SHORTS -->
+<section id="shortsPage" class="hidden">
+ <h2 class="section-title">⚡ Short videos</h2>
+ <div class="grid" id="shortsGrid"></div>
+</section>
+
+<!-- UPLOAD -->
+<section id="uploadPage" class="hidden">
+ <h2 class="section-title">⬆️ Upload a video</h2>
+ <div class="panel">
+  <h3>Create your video post</h3>
+  <p class="muted">Choose a video file and add its details.</p>
+
+  <input id="videoFile" type="file" accept="video/*">
+  <input id="videoTitle" placeholder="Video title">
+  <textarea id="videoDescription" placeholder="Description..." rows="3"></textarea>
+  <input id="videoCategory" placeholder="Category (Gaming, Music, Education...)">
+  <button class="primary" onclick="uploadVideo()">Publish Video</button>
+ </div>
+</section>
+
+<!-- WATCH -->
+<section id="watchPage" class="hidden">
+ <button class="secondary" onclick="showPage('home')">← Back to Home</button>
+ <div class="panel" style="margin-top:15px">
+  <video id="player" class="player" controls playsinline></video>
+  <h2 id="watchTitle" style="margin-top:15px"></h2>
+  <div class="profile-row" style="margin:15px 0">
+   <div class="avatar" id="watchAvatar">V</div>
+   <div style="flex:1">
+    <b id="watchCreator"></b>
+    <p class="muted" id="watchViews"></p>
+   </div>
+   <button class="primary" id="subscribeButton" onclick="subscribeCurrent()">Subscribe</button>
+  </div>
+  <div class="watch-actions">
+   <button class="secondary" onclick="likeCurrent()">👍 Like <span id="likeCount">0</span></button>
+   <button class="secondary" onclick="shareCurrent()">↗ Share</button>
+  </div>
+  <p id="watchDescription"></p>
+ </div>
+
+ <div class="panel">
+  <h3>💬 Comments</h3>
+  <input id="commentInput" placeholder="Write a comment...">
+  <button class="primary" onclick="addComment()">Send</button>
+  <div id="commentList"></div>
+ </div>
+</section>
+
+<!-- LIVE -->
+<section id="livePage" class="hidden">
+ <h2 class="section-title">🔴 Live streaming</h2>
+ <div class="panel">
+  <h3>Start a live room</h3>
+  <p class="muted">This prototype demonstrates the live-room interface. Real broadcasting needs a streaming server.</p>
+  <input id="liveTitle" placeholder="Enter live stream title">
+  <button class="primary" onclick="startLive()">Start Demo Live</button>
+  <div id="liveRoom" class="hidden" style="margin-top:20px">
+   <h2 class="live-dot">● LIVE</h2>
+   <div style="background:#111;color:white;padding:60px 10px;text-align:center;border-radius:10px;margin:15px 0">
+    📹 DEMO LIVE ROOM
+    <p>Live broadcasting is not connected yet.</p>
+   </div>
+   <button class="secondary" onclick="stopLive()">End Stream</button>
+  </div>
+ </div>
+</section>
+
+<!-- SUBSCRIPTIONS -->
+<section id="subscriptionsPage" class="hidden">
+ <h2 class="section-title">📺 Subscriptions</h2>
+ <div id="subscriptionList"></div>
+</section>
+
+<!-- PROFILE -->
+<section id="profilePage" class="hidden">
+ <div class="panel">
+  <div class="profile-row">
+   <div class="avatar" style="width:70px;height:70px" id="profileAvatar">V</div>
+   <div>
+    <h2 id="profileName">Guest</h2>
+    <p class="muted" id="profileStats"></p>
+   </div>
+  </div>
+  <button class="secondary" style="margin-top:15px" onclick="editProfile()">Edit Profile Name</button>
+ </div>
+ <h2 class="section-title">My videos</h2>
+ <div class="grid" id="myVideos"></div>
+</section>
+
+</main>
+</div>
+
+<footer>VideoWorld © 2026 | Watch • Share • Create</footer>
+<div id="notice"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+
+let user=localStorage.getItem("vwUser")||"";
+let videos=[];
+let currentVideo=null;
+let category="All";
+let currentPage="home";
+let live=false;
+let activeObjectURL=null;
+
+function load(){
+ try{
+  videos=JSON.parse(localStorage.getItem("vwVideos")||"[]");
+ }catch(e){videos=[]}
+
+ if(!Array.isArray(videos))videos=[];
+ updateAccount();
+ renderVideos();
+}
+
+function save(){
+ try{
+  const safe=videos.map(v=>({...v,url:null}));
+  localStorage.setItem("vwVideos",JSON.stringify(safe));
+ }catch(e){
+  notify("Browser storage is full.");
+ }
+}
+
+function updateAccount(){
+ $("accountButton").textContent=user?"Sign out":"Sign in";
+ $("profileName").textContent=user||"Guest";
+ $("profileAvatar").textContent=(user||"G")[0].toUpperCase();
+ $("profileStats").textContent=user?"Creator account":"Sign in to create your channel";
+}
+
+function accountAction(){
+ if(user){
+  if(!confirm("Sign out?"))return;
+  user="";
+  localStorage.removeItem("vwUser");
+ }else{
+  let name=prompt("Enter your creator name:");
+  if(!name||!name.trim())return;
+  user=name.trim().slice(0,30);
+  localStorage.setItem("vwUser",user);
+ }
+ updateAccount();
+ notify("Account updated!");
+}
+
+function requireUser(){
+ if(user)return true;
+ notify("Please sign in first!");
+ accountAction();
+ return !!user;
+}
+
+function showPage(page){
+ currentPage=page;
+ document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+ $(page+"Page").classList.remove("hidden");
+
+ if(page==="home")renderVideos();
+ if(page==="shorts")renderShorts();
+ if(page==="subscriptions")renderSubscriptions();
+ if(page==="profile")renderProfile();
+ window.scrollTo(0,0);
+}
+
+function filterCategory(c){
+ category=c;
+ renderVideos();
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function renderVideos(){
+ const q=$("searchInput").value.toLowerCase();
+ let list=videos.filter(v=>
+  (category==="All"||v.category===category)&&
+  (v.title+" "+v.creator+" "+v.description).toLowerCase().includes(q)
+ );
+
+ $("videoGrid").innerHTML="";
+
+ list.forEach(v=>{
+  const index=videos.indexOf(v);
+  const card=document.createElement("div");
+  card.className="video-card";
+  card.innerHTML=`
+   <div class="thumbnail">
+    <img src="${v.thumb||'https://placehold.co/600x340/252c3a/ffffff?text=VideoWorld'}">
+    <span class="duration">▶ VIDEO</span>
+   </div>
+   <div class="video-info">
+    <div class="video-row">
+     <div class="avatar">${escapeHTML(v.creator[0]||"V")}</div>
+     <div>
+      <h3>${escapeHTML(v.title)}</h3>
+      <p class="muted">${escapeHTML(v.creator)}</p>
+      <p class="muted">${v.likes||0} likes · ${escapeHTML(v.category)}</p>
+     </div>
+    </div>
+   </div>`;
+  card.onclick=()=>watchVideo(index);
+  $("videoGrid").appendChild(card);
+ });
+
+ if(!list.length)$("videoGrid").innerHTML="<p>No videos found. Try another search!</p>";
+}
+
+function watchVideo(index){
+ currentVideo=index;
+ const v=videos[index];
+ if(!v)return;
+
+ $("watchTitle").textContent=v.title;
+ $("watchCreator").textContent=v.creator;
+ $("watchAvatar").textContent=(v.creator[0]||"V").toUpperCase();
+ $("watchDescription").textContent=v.description||"No description.";
+ $("watchViews").textContent=(v.views||0)+" views";
+ $("likeCount").textContent=v.likes||0;
+
+ const player=$("player");
+ player.pause();
+ if(activeObjectURL){
+  URL.revokeObjectURL(activeObjectURL);
+  activeObjectURL=null;
+ }
+
+ if(v.fileKey){
+  const stored=localStorage.getItem(v.fileKey);
+  if(stored){
+   player.src=stored;
+  }else{
+   player.removeAttribute("src");
+   notify("This video's file is not available.");
+  }
+ }else if(v.url){
+  player.src=v.url;
+ }else{
+  player.removeAttribute("src");
+ }
+
+ if(v.url||v.fileKey){
+  v.views=(v.views||0)+1;
+  $("watchViews").textContent=v.views+" views";
+ }
+
+ updateSubscribeButton();
+ renderComments();
+ showPage("watch");
+}
+
+function likeCurrent(){
+ if(currentVideo===null)return;
+ let v=videos[currentVideo];
+ v.likes=(v.likes||0)+1;
+ $("likeCount").textContent=v.likes;
+ save();
+}
+
+function subscribeCurrent(){
+ if(!requireUser()||currentVideo===null)return;
+ let v=videos[currentVideo];
+ v.subscribers=v.subscribers||[];
+ const i=v.subscribers.indexOf(user);
+ if(i===-1)v.subscribers.push(user);
+ else v.subscribers.splice(i,1);
+ save();
+ updateSubscribeButton();
+}
+
+function updateSubscribeButton(){
+ if(currentVideo===null)return;
+ const v=videos[currentVideo];
+ $("subscribeButton").textContent=(v.subscribers||[]).includes(user)?"Subscribed":"Subscribe";
+}
+
+function shareCurrent(){
+ if(currentVideo===null)return;
+ const v=videos[currentVideo];
+ const text="Watch "+v.title+" on VideoWorld!";
+ if(navigator.clipboard){
+  navigator.clipboard.writeText(text).then(()=>notify("Copied!")).catch(()=>notify(text));
+ }else notify(text);
+}
+
+function renderComments(){
+ const v=videos[currentVideo];
+ $("commentList").innerHTML="";
+ (v.comments||[]).forEach(c=>{
+  const div=document.createElement("div");
+  div.className="comment";
+  div.textContent=c.name+": "+c.text;
+  $("commentList").appendChild(div);
+ });
+}
+
+function addComment(){
+ if(!requireUser()||currentVideo===null)return;
+ const text=$("commentInput").value.trim();
+ if(!text)return;
+ let v=videos[currentVideo];
+ v.comments=v.comments||[];
+ v.comments.push({name:user,text:text});
+ $("commentInput").value="";
+ save();
+ renderComments();
+}
+
+function uploadVideo(){
+ if(!requireUser())return;
+
+ const file=$("videoFile").files[0];
+ const title=$("videoTitle").value.trim();
+
+ if(!file||!title){
+  notify("Choose a video and enter a title!");
+  return;
+ }
+ if(!file.type.startsWith("video/")){
+  notify("Please choose a valid video.");
+  return;
+ }
+ if(file.size>25*1024*1024){
+  notify("Demo limit: 25 MB per video.");
+  return;
+ }
+
+ const reader=new FileReader();
+
+ reader.onload=()=>{
+  const key="vwVideo_"+Date.now();
+  try{
+   localStorage.setItem(key,reader.result);
+   videos.unshift({
+    title:title,
+    description:$("videoDescription").value,
+    category:$("videoCategory").value.trim()||"Other",
+    creator:user,
+    likes:0,
+    views:0,
+    comments:[],
+    subscribers:[],
+    fileKey:key,
+    thumb:"https://placehold.co/600x340/252c3a/ffffff?text=My+Video"
+   });
+   save();
+   $("videoFile").value="";
+   $("videoTitle").value="";
+   $("videoDescription").value="";
+   $("videoCategory").value="";
+   notify("Video published!");
+   showPage("home");
+  }catch(e){
+   notify("Storage full. Try a smaller video.");
+   localStorage.removeItem(key);
+  }
+ };
+ reader.readAsDataURL(file);
+}
+
+function renderSubscriptions(){
+ const list=videos.filter(v=>(v.subscribers||[]).includes(user));
+ $("subscriptionList").innerHTML=list.length?"":"No subscriptions yet.";
+ list.forEach(v=>{
+  const b=document.createElement("button");
+  b.className="secondary";
+  b.style.margin="5px";
+  b.textContent=v.title+" - "+v.creator;
+  b.onclick=()=>watchVideo(videos.indexOf(v));
+  $("subscriptionList").appendChild(b);
+ });
+}
+
+function renderProfile(){
+ $("myVideos").innerHTML="";
+ const list=videos.filter(v=>v.creator===user);
+ $("profileStats").textContent=list.length+" videos published";
+ list.forEach(v=>{
+  const b=document.createElement("button");
+  b.className="secondary";
+  b.style.margin="5px";
+  b.textContent="▶ "+v.title;
+  b.onclick=()=>watchVideo(videos.indexOf(v));
+  $("myVideos").appendChild(b);
+ });
+}
+
+function editProfile(){
+ if(!requireUser())return;
+ const name=prompt("New creator name:",user);
+ if(!name||!name.trim())return;
+ const old=user;
+ user=name.trim().slice(0,30);
+ videos.forEach(v=>{
+  if(v.creator===old)v.creator=user;
+  (v.comments||[]).forEach(c=>{if(c.name===old)c.name=user});
+ });
+ localStorage.setItem("vwUser",user);
+ save();
+ updateAccount();
+ renderProfile();
+ notify("Profile updated!");
+}
+
+function renderShorts(){
+ $("shortsGrid").innerHTML="<p>Shorts are coming soon. Upload your short videos in the upload section!</p>";
+}
+
+function startLive(){
+ if(!requireUser())return;
+ if(!$("liveTitle").value.trim()){
+  notify("Enter a stream title!");
+  return;
+ }
+ live=true;
+ $("liveRoom").classList.remove("hidden");
+ notify("Demo live room started!");
+}
+
+function stopLive(){
+ live=false;
+ $("liveRoom").classList.add("hidden");
+ notify("Demo stream ended.");
+}
+
+function toggleTheme(){
+ document.body.classList.toggle("dark");
+ localStorage.setItem("vwDark",document.body.classList.contains("dark")?"1":"0");
+}
+
+function notify(text){
+ const n=$("notice");
+ n.textContent=text;
+ n.style.display="block";
+ clearTimeout(notify.timer);
+ notify.timer=setTimeout(()=>n.style.display="none",2500);
+}
+
+if(localStorage.getItem("vwDark")==="1")document.body.classList.add("dark");
+
+load();
+</script>
+</body>
+</html>
+```
